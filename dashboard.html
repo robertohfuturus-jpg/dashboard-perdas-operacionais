@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Perdas Operacionais</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .header-subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .filters {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            color: #333;
+            font-size: 0.95em;
+        }
+
+        .filter-group select {
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        .filter-group select:hover {
+            border-color: #667eea;
+        }
+
+        .filter-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .kpi-banner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .kpi-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+
+        .kpi-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+
+        .kpi-value {
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .cards-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border-left: 5px solid #667eea;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .card-content {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .card-row:last-child {
+            border-bottom: none;
+        }
+
+        .card-label {
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .card-value {
+            font-weight: bold;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .card-value.positive {
+            color: #27ae60;
+        }
+
+        .card-value.negative {
+            color: #e74c3c;
+        }
+
+        .card-percentage {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-wrapper {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-wrapper h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .chart-wrapper canvas {
+            max-height: 400px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-button {
+            padding: 10px 20px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .tab-button.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .tab-button:hover {
+            border-color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        @media (max-width: 1200px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .cards-container {
+                grid-template-columns: 1fr;
+            }
+
+            .filters {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-group select {
+                width: 100%;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .kpi-banner {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+            font-size: 1.2em;
+        }
+
+        .error {
+            background: #e74c3c;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 1.1em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Dashboard de Perdas Operacionais</h1>
+            <p class="header-subtitle">Análise Dinâmica de Perdas, Recuperações e Impacto Financeiro</p>
+        </header>
+
+        <div class="filters">
+            <div class="filter-group">
+                <label for="filterAno">Ano:</label>
+                <select id="filterAno">
+                    <option value="">Todos os Anos</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="filterMes">Mês:</label>
+                <select id="filterMes">
+                    <option value="">Todos os Meses</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="filterRegional">Regional:</label>
+                <select id="filterRegional">
+                    <option value="">Todas as Regionais</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="filterFilial">Filial:</label>
+                <select id="filterFilial">
+                    <option value="">Todas as Filiais</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="filterProduto">Produto:</label>
+                <select id="filterProduto">
+                    <option value="">Todos os Produtos</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="kpi-banner">
+            <div class="kpi-item">
+                <div class="kpi-label">Perda Líquida Total</div>
+                <div class="kpi-value" id="kpiPerda">R$ 0,00</div>
+            </div>
+            <div class="kpi-item">
+                <div class="kpi-label">Valor Total de Perdas</div>
+                <div class="kpi-value" id="kpiVlPerda">R$ 0,00</div>
+            </div>
+            <div class="kpi-item">
+                <div class="kpi-label">Valor Total de Recuperação</div>
+                <div class="kpi-value" id="kpiVlRecuperacao">R$ 0,00</div>
+            </div>
+            <div class="kpi-item">
+                <div class="kpi-label">Quantidade de Processos</div>
+                <div class="kpi-value" id="kpiProcessos">0</div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="switchTab('tab-cards')">Cards por Produto</button>
+            <button class="tab-button" onclick="switchTab('tab-evolucao')">Evolução Temporal</button>
+            <button class="tab-button" onclick="switchTab('tab-analise')">Análises Avançadas</button>
+            <button class="tab-button" onclick="switchTab('tab-externas')">Perdas Externas</button>
+        </div>
+
+        <!-- TAB: Cards por Produto -->
+        <div id="tab-cards" class="tab-content active">
+            <div class="section">
+                <h2>Cards por Produto</h2>
+                <div class="cards-container" id="cardsContainer">
+                    <div class="loading">Carregando dados...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Evolução Temporal -->
+        <div id="tab-evolucao" class="tab-content">
+            <div class="section">
+                <h2>Evolução das Perdas</h2>
+                <div class="charts-container">
+                    <div class="chart-wrapper full-width">
+                        <h3>Evolução Mensal de Perdas (2024-2025)</h3>
+                        <canvas id="chartEvolucaoMensal"></canvas>
+                    </div>
+                    <div class="chart-wrapper">
+                        <h3>Perdas por Filial</h3>
+                        <canvas id="chartPorFilial"></canvas>
+                    </div>
+                    <div class="chart-wrapper">
+                        <h3>Perdas por Produto</h3>
+                        <canvas id="chartPorProduto"></canvas>
+                    </div>
+                    <div class="chart-wrapper full-width">
+                        <h3>Variação Percentual Mensal</h3>
+                        <canvas id="chartVariacao"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Análises Avançadas -->
+        <div id="tab-analise" class="tab-content">
+            <div class="section">
+                <h2>Análises Avançadas</h2>
+                <div class="charts-container">
+                    <div class="chart-wrapper full-width">
+                        <h3>Perdas por Tipo de Diferença</h3>
+                        <canvas id="chartTipoDiferenca"></canvas>
+                    </div>
+                    <div class="chart-wrapper full-width">
+                        <h3>Análise de Perdas por Regional</h3>
+                        <canvas id="chartPorRegional"></canvas>
+                    </div>
+                    <div class="chart-wrapper full-width">
+                        <h3>Percentual de Perda em Relação à Receita (por Filial e Produto)</h3>
+                        <canvas id="chartPercentualReceita"></canvas>
+                    </div>
+                    <div class="chart-wrapper full-width">
+                        <h3>Análise Mensal Interna vs Externa</h3>
+                        <canvas id="chartInternaExterna"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Perdas Externas -->
+        <div id="tab-analise" class="tab-content">
+            <div class="section">
+                <h2>Análise de Perdas Externas</h2>
+                <div class="charts-container">
+                    <div class="chart-wrapper full-width">
+                        <h3>Perdas Externas por Tipo</h3>
+                        <canvas id="chartPerdaseExternas"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Perdas Externas (Correto) -->
+        <div id="tab-externas" class="tab-content">
+            <div class="section">
+                <h2>Análise de Perdas Externas</h2>
+                <div class="charts-container">
+                    <div class="chart-wrapper full-width">
+                        <h3>Perdas Externas por Tipo</h3>
+                        <canvas id="chartPerdasExternas"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let dashboardData = null;
+        let charts = {};
+
+        // Função para formatar valores monetários
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            }).format(value);
+        }
+
+        // Função para formatar números
+        function formatNumber(value) {
+            return new Intl.NumberFormat('pt-BR').format(value);
+        }
+
+        // Carregar dados do JSON
+        async function loadData() {
+            try {
+                const response = await fetch('dashboard_data.json');
+                dashboardData = await response.json();
+                
+                // Preencher filtros
+                populateFilters();
+                
+                // Renderizar dashboard
+                renderDashboard();
+            } catch (error) {
+                console.error('Erro ao carregar dados:', error);
+                document.body.innerHTML += '<div class="error">Erro ao carregar dados do dashboard.</div>';
+            }
+        }
+
+        // Preencher os filtros
+        function populateFilters() {
+            // Anos
+            const anosSelect = document.getElementById('filterAno');
+            dashboardData.anos.forEach(ano => {
+                const option = document.createElement('option');
+                option.value = ano;
+                option.textContent = ano;
+                anosSelect.appendChild(option);
+            });
+
+            // Meses
+            const mesesSelect = document.getElementById('filterMes');
+            const mesesNomes = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+                                'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+            dashboardData.meses.forEach(mes => {
+                const option = document.createElement('option');
+                option.value = mes;
+                option.textContent = mesesNomes[mes - 1];
+                mesesSelect.appendChild(option);
+            });
+
+            // Regionais
+            const regionaisSelect = document.getElementById('filterRegional');
+            dashboardData.regionais.forEach(regional => {
+                const option = document.createElement('option');
+                option.value = regional;
+                option.textContent = regional;
+                regionaisSelect.appendChild(option);
+            });
+
+            // Filiais
+            const filiaisSelect = document.getElementById('filterFilial');
+            dashboardData.filiais.forEach(filial => {
+                const option = document.createElement('option');
+                option.value = filial;
+                option.textContent = filial;
+                filiaisSelect.appendChild(option);
+            });
+
+            // Produtos
+            const produtosSelect = document.getElementById('filterProduto');
+            dashboardData.produtos.forEach(produto => {
+                const option = document.createElement('option');
+                option.value = produto;
+                option.textContent = produto;
+                produtosSelect.appendChild(option);
+            });
+
+            // Adicionar listeners para filtros
+            document.getElementById('filterAno').addEventListener('change', renderDashboard);
+            document.getElementById('filterMes').addEventListener('change', renderDashboard);
+            document.getElementById('filterRegional').addEventListener('change', renderDashboard);
+            document.getElementById('filterFilial').addEventListener('change', renderDashboard);
+            document.getElementById('filterProduto').addEventListener('change', renderDashboard);
+        }
+
+        // Obter filtros selecionados
+        function getFilters() {
+            return {
+                ano: document.getElementById('filterAno').value,
+                mes: document.getElementById('filterMes').value,
+                regional: document.getElementById('filterRegional').value,
+                filial: document.getElementById('filterFilial').value,
+                produto: document.getElementById('filterProduto').value
+            };
+        }
+
+        // Filtrar dados baseado nos filtros
+        function filterData(data, filters) {
+            return data.filter(item => {
+                if (filters.ano && item.ano && item.ano != filters.ano) return false;
+                if (filters.mes && item.mes && item.mes != filters.mes) return false;
+                if (filters.regional && item.regional && item.regional !== filters.regional) return false;
+                if (filters.filial && item.filial && item.filial !== filters.filial) return false;
+                if (filters.produto && item.produto && item.produto !== filters.produto) return false;
+                return true;
+            });
+        }
+
+        // Renderizar dashboard
+        function renderDashboard() {
+            const filters = getFilters();
+
+            // Atualizar KPIs
+            updateKPIs(filters);
+
+            // Renderizar cards
+            renderCards(filters);
+
+            // Renderizar gráficos
+            renderCharts(filters);
+        }
+
+        // Atualizar KPIs
+        function updateKPIs(filters) {
+            let totalPerda = 0;
+            let totalVlPerda = 0;
+            let totalVlRecuperacao = 0;
+            let totalProcessos = 0;
+
+            dashboardData.cards.forEach(card => {
+                if ((filters.produto === '' || card.produto === filters.produto)) {
+                    totalPerda += card.perda_liquida;
+                    totalVlPerda += card.vl_perda;
+                    totalVlRecuperacao += card.vl_recuperacao;
+                    totalProcessos += card.quantidade_processos;
+                }
+            });
+
+            document.getElementById('kpiPerda').textContent = formatCurrency(totalPerda);
+            document.getElementById('kpiVlPerda').textContent = formatCurrency(totalVlPerda);
+            document.getElementById('kpiVlRecuperacao').textContent = formatCurrency(totalVlRecuperacao);
+            document.getElementById('kpiProcessos').textContent = formatNumber(totalProcessos);
+        }
+
+        // Renderizar cards
+        function renderCards(filters) {
+            const container = document.getElementById('cardsContainer');
+            container.innerHTML = '';
+
+            const filteredCards = filterData(dashboardData.cards, filters);
+
+            if (filteredCards.length === 0) {
+                container.innerHTML = '<div class="no-data">Nenhum dado disponível para os filtros selecionados.</div>';
+                return;
+            }
+
+            filteredCards.forEach(card => {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'card';
+                cardElement.innerHTML = `
+                    <div class="card-title">${card.produto}</div>
+                    <div class="card-content">
+                        <div class="card-row">
+                            <span class="card-label">Valor de Perda</span>
+                            <span class="card-value">${formatCurrency(card.vl_perda)}</span>
+                        </div>
+                        <div class="card-row">
+                            <span class="card-label">Valor de Recuperação</span>
+                            <span class="card-value positive">${formatCurrency(card.vl_recuperacao)}</span>
+                        </div>
+                        <div class="card-row">
+                            <span class="card-label">Perda Líquida</span>
+                            <span class="card-value negative">${formatCurrency(card.perda_liquida)}</span>
+                        </div>
+                        <div class="card-row">
+                            <span class="card-label">Quantidade de Processos</span>
+                            <span class="card-value">${formatNumber(card.quantidade_processos)}</span>
+                        </div>
+                        <div class="card-row">
+                            <span class="card-label">% da Perda Total</span>
+                            <span class="card-percentage">${card.percentual.toFixed(2)}%</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(cardElement);
+            });
+        }
+
+        // Renderizar gráficos
+        function renderCharts(filters) {
+            // Gráfico de Evolução Mensal
+            renderChartEvolucaoMensal(filters);
+
+            // Gráfico de Perdas por Filial
+            renderChartPorFilial(filters);
+
+            // Gráfico de Perdas por Produto
+            renderChartPorProduto(filters);
+
+            // Gráfico de Variação Percentual
+            renderChartVariacao(filters);
+
+            // Gráfico de Tipo de Diferença
+            renderChartTipoDiferenca(filters);
+
+            // Gráfico por Regional
+            renderChartPorRegional(filters);
+
+            // Gráfico Percentual Receita
+            renderChartPercentualReceita(filters);
+
+            // Gráfico Interna vs Externa
+            renderChartInternaExterna(filters);
+
+            // Gráfico Perdas Externas
+            renderChartPerdasExternas(filters);
+        }
+
+        // Gráfico de Evolução Mensal
+        function renderChartEvolucaoMensal(filters) {
+            const ctx = document.getElementById('chartEvolucaoMensal');
+            if (!ctx) return;
+
+            const filteredData = filterData(dashboardData.evolucao_mensal, filters);
+            
+            const labels = filteredData.map(d => `${d.mes}/${d.ano}`);
+            const dataPerda = filteredData.map(d => d.perda_liquida);
+            const dataRecuperacao = filteredData.map(d => d.vl_recuperacao);
+
+            if (charts.evolucaoMensal) {
+                charts.evolucaoMensal.destroy();
+            }
+
+            charts.evolucaoMensal = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Perda Líquida',
+                            data: dataPerda,
+                            borderColor: '#e74c3c',
+                            backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Recuperação',
+                            data: dataRecuperacao,
+                            borderColor: '#27ae60',
+                            backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R$ ' + value.toLocaleString('pt-BR');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico de Perdas por Filial
+        function renderChartPorFilial(filters) {
+            const ctx = document.getElementById('chartPorFilial');
+            if (!ctx) return;
+
+            const filteredData = filterData(dashboardData.dados_filial, filters);
+            
+            // Ordenar por perda líquida e pegar top 10
+            const topData = filteredData.sort((a, b) => b.perda_liquida - a.perda_liquida).slice(0, 10);
+            
+            const labels = topData.map(d => d.filial);
+            const data = topData.map(d => d.perda_liquida);
+
+            if (charts.porFilial) {
+                charts.porFilial.destroy();
+            }
+
+            charts.porFilial = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Perda Líquida',
+                        data: data,
+                        backgroundColor: '#667eea'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R$ ' + value.toLocaleString('pt-BR');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico de Perdas por Produto
+        function renderChartPorProduto(filters) {
+            const ctx = document.getElementById('chartPorProduto');
+            if (!ctx) return;
+
+            const filteredData = filterData(dashboardData.cards, filters);
+            
+            const labels = filteredData.map(d => d.produto);
+            const data = filteredData.map(d => d.perda_liquida);
+
+            if (charts.porProduto) {
+                charts.porProduto.destroy();
+            }
+
+            charts.porProduto = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: [
+                            '#667eea',
+                            '#764ba2',
+                            '#f093fb',
+                            '#4facfe',
+                            '#00f2fe',
+                            '#43e97b',
+                            '#fa709a'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico de Variação Percentual
+        function renderChartVariacao(filters) {
+            const ctx = document.getElementById('chartVariacao');
+            if (!ctx) return;
+
+            const filteredData = filterData(dashboardData.variacao_percentual, filters);
+            
+            const labels = filteredData.map(d => `${d.mes}/${d.ano}`);
+            const data = filteredData.map(d => d.variacao);
+
+            if (charts.variacao) {
+                charts.variacao.destroy();
+            }
+
+            charts.variacao = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Variação Percentual (%)',
+                        data: data,
+                        backgroundColor: data.map(v => v >= 0 ? '#e74c3c' : '#27ae60')
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico de Tipo de Diferença
+        function renderChartTipoDiferenca(filters) {
+            const ctx = document.getElementById('chartTipoDiferenca');
+            if (!ctx) return;
+
+            const filteredData = filterData(dashboardData.perdas_tipo_diferenca, filters);
+            
+            const labels = filteredData.map(d => d.tipo);
+            const data = filteredData.map(d => d.vl_debito_credito);
+
+            if (charts.tipoDiferenca) {
+                charts.tipoDiferenca.destroy();
+            }
+
+            charts.tipoDiferenca = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Valor (R$)',
+                        data: data,
+                        backgroundColor: '#764ba2'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R$ ' + value.toLocaleString('pt-BR');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico por Regional
+        function renderChartPorRegional(filters) {
+            const ctx = document.getElementById('chartPorRegional');
+            if (!ctx) return;
+
+            const filteredData = filterData(dashboardData.analise_regional, filters);
+            
+            const labels = filteredData.map(d => d.regional);
+            const dataPerda = filteredData.map(d => d.perda_liquida);
+            const dataRecuperacao = filteredData.map(d => d.vl_recuperacao);
+
+            if (charts.porRegional) {
+                charts.porRegional.destroy();
+            }
+
+            charts.porRegional = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Perda Líquida',
+                            data: dataPerda,
+                            backgroundColor: '#e74c3c'
+                        },
+                        {
+                            label: 'Recuperação',
+                            data: dataRecuperacao,
+                            backgroundColor: '#27ae60'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R$ ' + value.toLocaleString('pt-BR');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico Percentual Receita
+        function renderChartPercentualReceita(filters) {
+            const ctx = document.getElementById('chartPercentualReceita');
+            if (!ctx) return;
+
+            const filteredData = filterData(dashboardData.analise_perda_receita, filters);
+            
+            // Agrupar por filial e produto
+            const grouped = {};
+            filteredData.forEach(item => {
+                const key = `${item.filial} - ${item.produto}`;
+                grouped[key] = item.percentual_perda;
+            });
+
+            const labels = Object.keys(grouped);
+            const data = Object.values(grouped);
+
+            if (charts.percentualReceita) {
+                charts.percentualReceita.destroy();
+            }
+
+            charts.percentualReceita = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Percentual de Perda (%)',
+                        data: data,
+                        backgroundColor: '#f093fb'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico Interna vs Externa
+        function renderChartInternaExterna(filters) {
+            const ctx = document.getElementById('chartInternaExterna');
+            if (!ctx) return;
+
+            const filteredData = filterData(dashboardData.analise_mensal_interna_externa, filters);
+            
+            const labels = filteredData.map(d => `${d.mes}/${d.ano}`);
+            const dataInterna = filteredData.map(d => d.vl_interna);
+            const dataExterna = filteredData.map(d => d.vl_externa);
+
+            if (charts.internaExterna) {
+                charts.internaExterna.destroy();
+            }
+
+            charts.internaExterna = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Perdas Internas',
+                            data: dataInterna,
+                            backgroundColor: '#e74c3c'
+                        },
+                        {
+                            label: 'Perdas Externas',
+                            data: dataExterna,
+                            backgroundColor: '#f39c12'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R$ ' + value.toLocaleString('pt-BR');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico Perdas Externas
+        function renderChartPerdasExternas(filters) {
+            const ctx = document.getElementById('chartPerdasExternas');
+            if (!ctx) return;
+
+            const filteredData = filterData(dashboardData.analise_perdas_externas, filters);
+            
+            const labels = filteredData.map(d => d.tipo);
+            const data = filteredData.map(d => d.vl_debito_credito);
+
+            if (charts.perdasExternas) {
+                charts.perdasExternas.destroy();
+            }
+
+            charts.perdasExternas = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Valor (R$)',
+                        data: data,
+                        backgroundColor: '#f39c12'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R$ ' + value.toLocaleString('pt-BR');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Função para trocar de aba
+        function switchTab(tabId) {
+            // Remover classe 'active' de todas as abas
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Remover classe 'active' de todos os botões
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Adicionar classe 'active' à aba selecionada
+            const tabElement = document.getElementById(tabId);
+            if (tabElement) {
+                tabElement.classList.add('active');
+            }
+
+            // Adicionar classe 'active' ao botão clicado
+            event.target.classList.add('active');
+
+            // Redimensionar gráficos
+            setTimeout(() => {
+                Object.values(charts).forEach(chart => {
+                    if (chart) chart.resize();
+                });
+            }, 100);
+        }
+
+        // Carregar dados ao iniciar
+        loadData();
+    </script>
+</body>
+</html>
+
